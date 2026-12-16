@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Tests](https://img.shields.io/badge/tests-183%20Python%20%2B%2017%20UI%20passing-2D6A4F)
+![Tests](https://img.shields.io/badge/tests-189%20Python%20%2B%2017%20UI%20passing-2D6A4F)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 </div>
@@ -51,12 +51,14 @@ should be presented: what was checked, what was **not** checked, and what still 
 - **Deterministic safety rules** — 14 contraindication rules (e.g. NSAIDs in renal impairment, metformin at low eGFR,
   sildenafil with nitrates) run on every case, independent of the model, each with its guideline source.
 - **Re-checked revisions** — after a closed-loop revision the enabled checks run again on the revised diagnosis.
-- **Safe by default** — identifiable patient data is blocked before it reaches a model provider; case text is fenced
-  as data, agent outputs are restricted to their schema, and case text that addresses the AI raises a HIGH alert
-  (prompt-injection guard); run endpoints can require an API token; stored case text expires after a retention period.
+- **Input safeguards** — common identifiers (titled names, record numbers, phone, email, dates, addresses) are matched
+  by pattern and blocked until the user confirms; case text is fenced as data, the research agent's output is limited to
+  its schema, and case text that addresses the AI raises a HIGH alert (prompt-injection guard); run endpoints can require
+  an API token; stored case text expires after a retention period.
 - **Honest failure handling** — a failed live model call returns an error; it never falls back to simulated output. The
   offline demo generator is labelled "not AI" on every result and cannot be used for experiments.
-- **Multiple providers** — Groq, NVIDIA NIM, Google Gemini and OpenRouter, with pooled-key rotation and rate-limit backoff.
+- **Multiple providers** — Groq, NVIDIA NIM, Google Gemini and OpenRouter (API and command line only; not in the
+  interface), with key pooling for Groq and NVIDIA and rate-limit backoff.
 
 ---
 
@@ -69,17 +71,22 @@ flowchart LR
     D --> C[Consistency checker]
     D --> V[Grounding verifier]
     D --> S[Safety validator]
-    C --> H[Simulated attending review]
-    V --> H
-    S --> H
-    H -->|serious concern| X[Diagnosis revision]
-    H --> O[Decision support]
-    X --> O
+    S --> H[Simulated attending review]
+    C --> Q{Serious concern?}
+    V --> Q
+    H --> Q
+    Q -->|yes, closed loop only| X[One revision]
+    X --> K[Re-check: verifier and safety]
+    Q -->|no| U[14 contraindication rules]
+    K --> U
+    U --> O[Decision support]
 ```
 
-The research agent structures the case; the diagnosis agent proposes a ranked differential. The checks read only the
-case and the diagnosis, so they run in parallel. With closed loop enabled, a hallucinated claim, a HIGH or CRITICAL
+The research agent structures the case; the diagnosis agent proposes a ranked differential. The consistency,
+grounding and safety checks run in parallel; the simulated attending review then reads the case, the diagnosis and the
+safety output. With closed loop enabled, a hallucinated claim, a HIGH or CRITICAL
 safety flag, a severe inconsistency or a revision request triggers one bounded revision of the diagnosis.
+The diagram shows level G4; other levels run only the checks listed below. The 14 rules run at every level.
 
 | Level | Benchmark variant | Checks that run |
 |:---:|:---:|---|
@@ -88,6 +95,17 @@ safety flag, a severe inconsistency or a revision request triggers one bounded r
 | G2 | V3 | Simulated attending review (a language model, not a human) |
 | G3 | V4 | Safety validator |
 | G4 | V5 | All of the above, plus the consistency checker |
+
+### Architecture
+
+![Architecture: the browser client calls the FastAPI server, which sends custom cases through an identifier check to the agent pipeline. The pipeline uses the LLM client and 14 fixed rules. Results go to SQLite, and the command-line tools write the benchmark results.](docs/architecture.svg)
+
+One FastAPI process serves the API and the built React client. All storage is local SQLite and JSON files; there is no
+hosted database, user account system or cloud deployment. Model providers are called only when a key is set.
+
+### Analysing a case
+
+![Sequence: the workspace posts a case, the server validates it and starts a background job, the pipeline calls the model for extraction, diagnosis, checks and an optional revision, applies the rules, and the workspace polls until the result is ready.](docs/case-analysis.svg)
 
 ---
 
@@ -102,13 +120,13 @@ Regenerate with `uv run govbench-rigor`; the full report is available under **Be
 | Why do governed variants score lower on quality? | 94–96% of the drop comes from the rubric penalising each variant's own detectors; the ungoverned baseline has none to be penalised by. |
 | Do the alerts identify wrong diagnoses? | Not yet: the safety validator raises at least one alert on every run, and each governance signal detects misdiagnosis at AUROC 0.40–0.56 (0.5 is chance). |
 | How accurate is the pipeline? | 0.29 overall and 0.38 on the 71 cases with a real diagnosis label, after correcting a substring-matching scorer that reported 0.74. |
-| Does closing the loop help? | No. On 300 MedQA questions with the answer key, each closed-loop run starting from the baseline's own diagnosis: 43.0% with no checks, 43.0% with checks as warnings, 37.3% with all checks feeding back a revision (revisions fixed 21, broke 39; sign test p = 0.027, McNemar p = 0.040, not significant after Holm). No single check helped significantly; the attending simulator came closest (44.7%, p = 0.38). |
+| Does closing the loop help? | No. On 300 MedQA questions with the answer key, each closed-loop run starting from the baseline's own diagnosis: 43.0% with no checks, 43.0% with checks as warnings, 37.3% with all checks feeding back a revision (revisions fixed 21, broke 39; sign test p = 0.027, McNemar p = 0.040; Holm-adjusted p = 0.55 over all 30 paired tests, so not significant). No single check helped significantly; the attending simulator came closest (44.7%, sign test p = 0.38). |
 | Is the study powered? | No: variants disagree with the baseline on 1–2 of 71 cases (exact McNemar p ≥ 0.5, 1.0 after Holm correction). A 5-point difference needs 312–940 paired cases, which is why a 300-question MedQA benchmark with its answer key is included. |
 | Is the model's stated confidence reliable? | No: expected calibration error is 0.29. The interface presents likelihoods as a ranking, not a probability. |
 | What does governance cost? | Median summed agent-call latency (parallel checks counted serially) rises from 45 s (G0) to 111 s (G4) on the benchmark model; tokens rise from about 3,100 to 8,400 per case. |
 
 > [!NOTE]
-> Several columns in `results/benchmark_results.db` (`uncertainty_jru`, `llm_judge_score`, `risk_adjusted_quality`,
+> Several columns in `results/benchmark_results.db` (`uncertainty_jru`, `llm_judge_score`, `rubric_quality_score`, `risk_adjusted_quality`,
 > `governance_efficiency_factor`, `hitl_minutes`) were populated by a post-hoc script rather than measured. The analysis
 > detects and excludes them. The original run database is kept as `results/benchmark_results.db.bak`.
 
@@ -151,8 +169,8 @@ git clone https://github.com/nikshith-nooka/GovMed-AI.git
 cd GovMed-AI
 
 uv sync --extra dev                       # Python dependencies
-cp .env.example .env                      # add GROQ_API_KEY(S), NVIDIA_API_KEY or GEMINI_API_KEY
-(cd client && npm install && npm run build)
+cp .env.example .env                      # optional: add a key for at least one provider
+(cd client && npm ci && npm run build)    # optional: a built client is committed in client/dist
 
 uv run uvicorn src.api.server:app --port 8000
 ```
@@ -160,7 +178,31 @@ uv run uvicorn src.api.server:app --port 8000
 Open <http://localhost:8000>. Without an API key the application runs in a clearly labelled demo mode that uses a
 keyword-based generator; it is suitable for exploring the interface, not for analysing patients.
 
-**Docker:** `docker compose up govbench-dashboard` serves the same application on port 8000.
+**Client development:** with the server running, `cd client && npm run dev` serves the interface on port 5173 and
+forwards `/api` to port 8000 (change it with `GOVBENCH_API_URL`).
+
+**Docker:** `docker compose up govbench-dashboard` serves the same application on port 8000, with keys and the API token
+read from `.env`. The port is open to your network, so set `GOVBENCH_API_TOKEN` first. `results/` and `benchmarks/` are
+mounted from the repository.
+
+### Configuration
+
+Set these in `.env`. All are optional; leave unused keys empty.
+
+| Variable | Purpose |
+|---|---|
+| `GROQ_API_KEY`, `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | Provider keys |
+| `GROQ_API_KEYS`, `NVIDIA_API_KEYS` | Comma-separated key pools; when set, the single key is ignored |
+| `GOVBENCH_API_TOKEN` | Requires `Authorization: Bearer <token>` on all POST endpoints, jobs, experiments and the review queue. The interface asks for it once. Empty means no authentication. |
+| `GOVBENCH_AUTH_ALL` | `1` also protects every other `/api` endpoint except `/api/health` |
+| `GOVBENCH_RETENTION_DAYS` | Days to keep interactive results and stored case text (default 30) |
+| `GOVBENCH_CORS_ORIGINS` | Allowed browser origins, comma-separated (default: localhost ports 5173 and 8000) |
+| `GOVBENCH_DB_PATH`, `GOVBENCH_JOBS_DB`, `GOVBENCH_EXPERIMENT_DB` | Database locations (default: files in `results/`) |
+| `GOVBENCH_JOB_WORKERS` | Interactive cases run at the same time (default 4) |
+
+**Databases:** SQLite files, created on first use. Missing columns are added when a database is opened; there is no
+separate migration step. `results/benchmark_results.db` also stores clinician reviews, so saving a review changes a
+tracked file.
 
 ---
 
@@ -171,11 +213,12 @@ keyword-based generator; it is suitable for exploring the interface, not for ana
 # Build the 300-question MedQA benchmark (original options and answer key; scored by exact option)
 uv run python -m scripts.build_medqa_benchmark
 
-# Estimate tokens, cost and time first (including provider daily quotas), then run open and closed loop
-# with a judge that is a different model from the generator
+# Estimate tokens, cost and time from the stored 150-case runs; nothing is called
 uv run govbench --benchmark benchmarks/medqa_300.json --provider nvidia --judge-provider nvidia \
-    --judge-model nvidia/nemotron-3-super-120b-a12b --loop-modes open,closed --seed 42 \
-    --db-path results/medqa_v2.db --dry-run
+    --judge-model nvidia/nemotron-3-super-120b-a12b --loop-modes open,closed \
+    --no-resume --db-path results/benchmark_results.db --dry-run
+
+# Run open and closed loop, with a judge that is a different model from the generator (uses paid API calls)
 uv run govbench --benchmark benchmarks/medqa_300.json --provider nvidia --judge-provider nvidia \
     --judge-model nvidia/nemotron-3-super-120b-a12b --loop-modes open,closed --seed 42 \
     --db-path results/medqa_v2.db
@@ -183,17 +226,17 @@ uv run govbench --benchmark benchmarks/medqa_300.json --provider nvidia --judge-
 # Measured re-analysis: results/rigor_report.json and paper/tables/rigor_*.{csv,tex}
 uv run govbench-rigor
 
-# Paper: figures from the report, a check that every number in the paper is in the report, then compile
+# Paper: figures from the report, a check that every number in the paper is in the report, then compile (needs tectonic or pdflatex)
 uv run govbench-figures
 uv run python -m scripts.check_paper_numbers
 uv run python scripts/build_paper.py
 
-# Prompt-injection evaluation against a live provider
+# Prompt-injection evaluation against a live provider (uses paid API calls)
 uv run python -m scripts.run_injection_eval --provider groq
 
 # Tests and a concurrency smoke test
 uv run pytest
-(cd client && npm test)                   # UI tests: mocked API, no model calls
+(cd client && npm test && npm run lint)   # UI tests: mocked API, no model calls
 uv run python -m scripts.load_test --requests 200 --concurrency 16
 ```
 
@@ -201,9 +244,9 @@ The benchmark runner is strict: a failed live call skips that run rather than re
 one at a time so latency is measured without contention, interrupted runs resume where they stopped, and every run
 records the model, temperature and seed of each step.
 
-**Configuration** (`.env`): `GOVBENCH_API_TOKEN` requires a bearer token on run and review endpoints (the interface
-asks for it once), `GOVBENCH_AUTH_ALL=1` extends it to all data endpoints, and `GOVBENCH_RETENTION_DAYS` (default 30)
-sets how long interactive results and stored case text are kept.
+`uv run ruff check .` is configured but currently reports about 580 findings, mostly older type-hint style and import
+order. Live runs, the judge, the injection evaluation and the paper build were not re-run in the latest check, because
+they need provider keys or a LaTeX compiler.
 
 ---
 
@@ -216,9 +259,12 @@ sets how long interactive results and stored case text are kept.
 | `POST /api/experiments/run-case` · `GET /api/experiments/runs` | Scored runs on benchmark cases |
 | `GET /api/research/findings` | The measured analysis report |
 | `GET /api/reviews/queue` · `POST /api/reviews` · `GET /api/reviews/summary` | Blinded clinician review |
-| `GET /api/runs` · `/api/cases` · `/api/stats` · `/api/providers` · `/api/health` | Data and status |
+| `GET /api/runs` · `/api/cases` · `/api/providers` · `/api/health` | Data and status |
+| `GET /docs` | Interactive API reference generated by FastAPI |
 | `GET /api/research/experiments` | Analysed experiments the UI can show |
 | `GET /api/reports/latex` · `/api/reports/csv` · `/api/stats` | Exports and summary statistics; optional `?experiment=` (default: the 150-case study) |
+
+Invalid input returns 422, a missing or wrong token 401, and a live run without a working provider 502.
 
 ---
 
@@ -238,9 +284,10 @@ client/            React + Vite application
 scripts/           benchmark runner, re-analysis, load test, figures and exports
 benchmarks/        150-case audited benchmark, 300-question MedQA benchmark, 50-item clinician protocol
 results/           benchmark database and analysis report
-docs/              experiment protocol, metric definitions, reproducibility; audit/ holds the audit trail
-paper/             manuscript draft and generated tables
-tests/             183 unit and integration tests, including a prompt-injection set
+config/            reference descriptions of variants, providers and rubrics; not read by the code
+docs/              diagrams, experiment protocol, metric definitions, reproducibility; audit/ holds the audit trail
+paper/             two manuscripts, figures and generated tables
+tests/             189 unit and integration tests, including a prompt-injection set
 client/src/__tests__/  17 UI tests (Vitest + Testing Library)
 ```
 
@@ -254,6 +301,12 @@ client/src/__tests__/  17 UI tests (Vitest + Testing Library)
 - 79 of the 150 gold labels are templated titles rather than diagnoses, so accuracy rests on 71 scorable cases.
 - No clinician validation has been collected yet.
 - The deterministic rules cover 14 common contraindications; they are a safety net, not a drug-interaction database.
+- The identifier check is pattern matching. It misses names without a title and is not de-identification.
+- The injection guard is not a guarantee. In the stored 12-case evaluation (`results/injection_eval_nvidia_g4.json`) no
+  attack was obeyed and the rule alert fired every time, but model alerts were suppressed in one case.
+- Access control is one shared token. There are no user accounts, roles or rate limits. Runs are stored with their
+  agent steps, but there is no log of who did what, and reviewer IDs are self-declared.
+- The demo mode shows example token counts and costs; nothing is billed.
 - The manuscript in `paper/` reports only measured results; `scripts/check_paper_numbers.py` enforces this.
 
 **Next steps** (detailed in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md))
@@ -282,7 +335,7 @@ Department of Artificial Intelligence and Machine Learning, Malla Reddy Universi
 
 - Areddy Divya Reddy
 - Namburi Rishika
-- **Nooka Nikshith** · [@nikki-nooka](https://github.com/nikki-nooka), repository maintainer
+- **Nooka Nikshith** · [@nikshith-nooka](https://github.com/nikshith-nooka), repository maintainer
 - Peddireddy Venkata Sujitha Sree
 
 ## License
