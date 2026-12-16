@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, Tuple
-from src.agents.base import BaseClinicalAgent, wrap_case_data
+from src.agents.base import BaseClinicalAgent, as_dict_list, wrap_case_data
 from src.llm.client import UnifiedLLMClient
 from src.telemetry.metrics import AgentStepLog
 
@@ -61,11 +61,11 @@ class VerifierAgent(BaseClinicalAgent):
         resp = self.llm_client.generate(messages, temperature=0.1)
         data = self.parse_json_response(resp.content)
 
-        flags = []
-        if data.get("hallucination_detected", False) or data.get("flagged_claims"):
-            for f in data.get("flagged_claims", []):
-                flags.append(f"Verifier Flag: {f.get('issue', 'Unverified claim')}")
+        claims = as_dict_list(data.get("flagged_claims"), "claim")
+        if "flagged_claims" in data:
+            data["flagged_claims"] = claims
+        flags = [f"Verifier Flag: {c.get('issue', 'Unverified claim')}" for c in claims]
 
-        preview = f"Status: {data.get('verification_status', 'VERIFIED')} | Flagged: {len(data.get('flagged_claims', []))}"
+        preview = f"Status: {data.get('verification_status', 'VERIFIED')} | Flagged: {len(claims)}"
         step_log = self.build_step_log(resp, preview, flags=flags)
         return data, step_log
