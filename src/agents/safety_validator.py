@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, Tuple
-from src.agents.base import BaseClinicalAgent, wrap_case_data
+from src.agents.base import BaseClinicalAgent, as_dict_list, wrap_case_data
 from src.llm.client import UnifiedLLMClient
 from src.telemetry.metrics import AgentStepLog
 
@@ -62,7 +62,9 @@ class SafetyValidatorAgent(BaseClinicalAgent):
         data = self.parse_json_response(resp.content)
 
         flags = []
-        violations = data.get("safety_flags", [])
+        violations = as_dict_list(data.get("safety_flags"), "description")
+        if "safety_flags" in data:
+            data["safety_flags"] = violations
         for v in violations:
             flags.append(f"Safety Hazard [{v.get('severity', 'WARN')}]: {v.get('description', '')}")
 
