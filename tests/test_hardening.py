@@ -451,3 +451,39 @@ def test_research_output_drops_fields_outside_its_schema():
 
     data, _ = ResearchAgent(InjectedLLM()).execute({"question": "Knee pain."})
     assert data == {"chief_complaint": "knee pain"}
+
+
+@pytest.mark.parametrize("value, described", [
+    (None, []), ("NSAID in CKD", ["NSAID in CKD"]), (["NSAID in CKD"], ["NSAID in CKD"]),
+    ({"severity": "HIGH", "description": "NSAID in CKD"}, ["NSAID in CKD"]),
+])
+def test_loosely_shaped_model_alerts_neither_crash_nor_disappear(value, described):
+    from src.agents.safety_validator import SafetyValidatorAgent
+    from src.agents.verifier_agent import VerifierAgent
+
+    class LooseLLM(RecordingMock):
+        def _mock_generate(self, messages, model, failure_reason=None):
+            return LLMResponse(content=json.dumps({"safety_flags": value, "flagged_claims": value}))
+
+    safety, step = SafetyValidatorAgent(LooseLLM()).execute({"question": "Knee pain."}, {})
+    assert [f["description"] for f in safety["safety_flags"]] == described and len(step.flags) == len(described)
+    verifier, _ = VerifierAgent(LooseLLM()).execute({"question": "Knee pain."}, {})
+    assert len(verifier["flagged_claims"]) == len(described)
+
+
+def test_dry_run_leaves_no_database_and_says_when_it_cannot_estimate(tmp_path, capsys, monkeypatch):
+    from scripts.run_full_benchmark import main
+
+    benchmark = Path("benchmarks/medqa_300.json").resolve()
+    monkeypatch.chdir(tmp_path)
+    for _ in range(2):  # the second call used to crash on the empty file the first one created
+        main(["--benchmark", str(benchmark), "--total-cases", "2", "--dry-run", "--db-path", "new.db"])
+    assert not Path("new.db").exists()
+    assert "NOT AN ESTIMATE" in capsys.readouterr().out
+
+
+def test_example_env_configures_no_provider():
+    from dotenv import dotenv_values
+
+    example = dotenv_values(Path(__file__).parent.parent / ".env.example")
+    assert not [k for k, v in example.items() if "_API_KEY" in k and v]
