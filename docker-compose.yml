@@ -11,6 +11,12 @@ services:
       - NVIDIA_API_KEY=${NVIDIA_API_KEY}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      # Passed through from the shell or .env only when set there
+      - GROQ_API_KEYS
+      - NVIDIA_API_KEYS
+      - GOVBENCH_API_TOKEN
+      - GOVBENCH_AUTH_ALL
+      - GOVBENCH_RETENTION_DAYS
     volumes:
       - ./results:/app/results
       - ./benchmarks:/app/benchmarks
