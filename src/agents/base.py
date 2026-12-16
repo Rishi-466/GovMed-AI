@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from src.llm.client import UnifiedLLMClient, LLMResponse
 from src.telemetry.metrics import AgentStepLog
 
@@ -59,6 +59,15 @@ def parse_llm_json(text: str) -> Dict[str, Any]:
 
 def is_parse_failure(output: Any) -> bool:
     return isinstance(output, dict) and output.get("error") == PARSE_ERROR
+
+
+def as_dict_list(value: Any, text_key: str) -> List[Dict[str, Any]]:
+    """A list of objects, whatever the model sent: null, one object, or plain strings (kept under text_key).
+
+    Dropping a string entry would silently hide an alert; crashing on it would lose the whole run.
+    """
+    items = value if isinstance(value, list) else [value]
+    return [item if isinstance(item, dict) else {text_key: str(item)} for item in items if item]
 
 
 class BaseClinicalAgent:
