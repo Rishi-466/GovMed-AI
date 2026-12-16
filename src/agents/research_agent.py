@@ -54,6 +54,6 @@ class ResearchAgent(BaseClinicalAgent):
         data = self.parse_json_response(resp.content)
         if isinstance(data, dict) and not is_parse_failure(data):
             data = {k: v for k, v in data.items() if k in RESEARCH_KEYS}
-        preview = f"CC: {data.get('chief_complaint', 'Extracted')} | Positives: {len(data.get('pertinent_positives', []))}"
+        preview = f"CC: {data.get('chief_complaint', 'Extracted')} | Positives: {len(data.get('pertinent_positives') or [])}"
         step_log = self.build_step_log(resp, preview)
         return data, step_log
