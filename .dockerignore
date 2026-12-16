@@ -1,0 +1,17 @@
+# Secrets: Compose passes them as environment variables; never bake them into an image layer.
+.env
+.env.*
+!.env.example
+*.env
+
+.git
+.venv
+**/__pycache__
+**/node_modules
+.pytest_cache
+.ruff_cache
+
+# Runtime data (case results, logs)
+results/jobs.db*
+results/ui_experiments.db*
+results/*.log
