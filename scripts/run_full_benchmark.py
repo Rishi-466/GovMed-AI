@@ -110,6 +110,8 @@ class GenerationRecorder:
 # ---------------------------------------------------------------- checkpointing
 def is_already_completed(db_path: str, case_id: str, variant_id: str, model: Optional[str] = None) -> bool:
     """True when a run for this case + variant (+ model, if given) is already stored."""
+    if not Path(db_path).exists():  # connecting would create an empty file, which breaks the next --dry-run
+        return False
     try:
         with sqlite3.connect(db_path, timeout=30.0) as conn:
             query = "SELECT 1 FROM runs WHERE case_id = ? AND variant_id = ?"
@@ -290,6 +292,9 @@ def estimate_plan(cases: List[Dict[str, Any]], variants: List[str], loop_modes: 
     rates = UnifiedLLMClient.PRICING_TABLE.get(generator_model, {"input": 0.50, "output": 0.80})
     judge_rates = UnifiedLLMClient.PRICING_TABLE.get(judge_model or "", {"input": 0.50, "output": 0.80})
     notes: List[str] = []
+    if not means:
+        notes.append("NOT AN ESTIMATE: --db-path holds no stored runs to measure from. For real figures use "
+                     "--no-resume --db-path results/benchmark_results.db with --dry-run.")
     zero = {"prompt_tokens": 0.0, "completion_tokens": 0.0, "latency_ms": 0.0}
 
     def step(vid: str, agent: str) -> Dict[str, float]:
