@@ -10,14 +10,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Copy dependency definition
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 
 # Install uv for fast dependency resolution
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:$PATH"
 
-# Install dependencies into system Python
-RUN uv pip install --system -e .
+# Install the locked dependencies
+RUN uv sync --frozen --no-install-project
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Copy application source code
 COPY . .
