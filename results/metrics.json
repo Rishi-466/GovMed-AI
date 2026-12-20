@@ -1,0 +1,126 @@
+{
+  "study": "Paired MedQA closed-loop study",
+  "dataset": {
+    "name": "MedQA-USMLE (Jin et al., 2021)",
+    "hf_dataset": "GBaker/MedQA-USMLE-4-options",
+    "split": "test",
+    "split_size": 1273,
+    "n": 300,
+    "seed": 42,
+    "sampler": "random.Random(seed).sample(range(split_size), n), sorted",
+    "sha256": "dc9ca4963b71da4a69c813efd83ede1760c8a1c8a6150052124382bae44e0d4c"
+  },
+  "model": [
+    "nvidia / meta/llama-3.2-11b-vision-instruct"
+  ],
+  "task": "4-option multiple choice, scored 1 only when the answer maps to exactly the key option",
+  "runs": 1800,
+  "answer_key_letters": {
+    "A": 84,
+    "B": 72,
+    "C": 82,
+    "D": 62
+  },
+  "baselines": {
+    "uniform_random": {
+      "accuracy": 0.25,
+      "what": "Expected accuracy of guessing one of 4 options at random"
+    },
+    "majority_class": {
+      "answer": "A",
+      "correct": 84,
+      "accuracy": 0.28,
+      "accuracy_ci95": [
+        0.2322,
+        0.3333
+      ],
+      "what": "Always answer 'A', the most common key letter in these 300 questions"
+    }
+  },
+  "variants": [
+    {
+      "variant_id": "V1",
+      "checks": "No checks (G0)",
+      "n": 300,
+      "correct": 129,
+      "accuracy": 0.43,
+      "accuracy_ci95": [
+        0.3752,
+        0.4866
+      ],
+      "no_single_option": 7,
+      "matches_report": true
+    },
+    {
+      "variant_id": "V2-CL",
+      "checks": "Grounding verifier, closed loop",
+      "n": 300,
+      "correct": 120,
+      "accuracy": 0.4,
+      "accuracy_ci95": [
+        0.3462,
+        0.4564
+      ],
+      "no_single_option": 11,
+      "matches_report": true
+    },
+    {
+      "variant_id": "V3-CL",
+      "checks": "Simulated attending review, closed loop",
+      "n": 300,
+      "correct": 134,
+      "accuracy": 0.4467,
+      "accuracy_ci95": [
+        0.3914,
+        0.5032
+      ],
+      "no_single_option": 9,
+      "matches_report": true
+    },
+    {
+      "variant_id": "V4-CL",
+      "checks": "Safety validator, closed loop",
+      "n": 300,
+      "correct": 121,
+      "accuracy": 0.4033,
+      "accuracy_ci95": [
+        0.3494,
+        0.4597
+      ],
+      "no_single_option": 5,
+      "matches_report": true
+    },
+    {
+      "variant_id": "V5",
+      "checks": "All checks, as warnings only (open loop)",
+      "n": 300,
+      "correct": 129,
+      "accuracy": 0.43,
+      "accuracy_ci95": [
+        0.3752,
+        0.4866
+      ],
+      "no_single_option": 7,
+      "matches_report": true
+    },
+    {
+      "variant_id": "V5-CL",
+      "checks": "All checks, closed loop",
+      "n": 300,
+      "correct": 112,
+      "accuracy": 0.3733,
+      "accuracy_ci95": [
+        0.3205,
+        0.4293
+      ],
+      "no_single_option": 13,
+      "matches_report": true
+    }
+  ],
+  "sources": {
+    "runs": "results/medqa_paired.db",
+    "answer_key": "benchmarks/medqa_300.json",
+    "report": "results/rigor_report_medqa_paired.json",
+    "script": "scripts/rescore_medqa.py"
+  }
+}

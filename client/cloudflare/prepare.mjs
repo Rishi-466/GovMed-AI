@@ -1,0 +1,53 @@
+// Turns dist/ into a Cloudflare Workers static site in .cloudflare/ (gitignored), served at govmed.nikshith.cv.
+// Run by `npm run deploy` after `vite build`.
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const NAME = 'govmed';
+const DOMAIN = 'nikshith.cv';
+const headers = {
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  // A static results viewer: no network calls beyond this site, no third-party scripts.
+  'Content-Security-Policy': [
+    "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "font-src 'self'",
+    "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'", "frame-ancestors 'none'",
+  ].join('; '),
+};
+
+const root = resolve(import.meta.dirname, '..');
+const dist = join(root, 'dist');
+const out = join(root, '.cloudflare');
+const site = join(out, 'public');
+const REVALIDATE = 'public, max-age=0, must-revalidate';
+const FOREVER = 'public, max-age=31536000, immutable';
+
+if (!existsSync(join(dist, 'index.html'))) throw new Error('No dist/index.html: build the app first.');
+rmSync(out, { recursive: true, force: true });
+cpSync(dist, site, { recursive: true });
+
+// no-transform on pages: stops Cloudflare adding its analytics script to them.
+const dirs = readdirSync(site, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+writeFileSync(join(site, '_headers'), `/*\n  Cache-Control: ${REVALIDATE}, no-transform\n`
+  + Object.entries(headers).map(([k, v]) => `  ${k}: ${v}\n`).join('')
+  + dirs.map(d => `\n/${d}/*\n  ! Cache-Control\n  Cache-Control: ${d === 'assets' ? FOREVER : REVALIDATE}\n`).join(''));
+
+writeFileSync(join(out, 'headers.json'), JSON.stringify(headers));
+cpSync(join(import.meta.dirname, 'worker.js'), join(out, 'worker.js'));
+cpSync(join(import.meta.dirname, 'routes.js'), join(out, 'routes.js'));
+writeFileSync(join(out, 'wrangler.json'), JSON.stringify({
+  name: `nikshith-${NAME}`,
+  main: 'worker.js',
+  compatibility_date: '2026-12-01',
+  workers_dev: false,
+  preview_urls: false,
+  send_metrics: false,
+  // The custom domain makes the DNS record; the explicit route wins over the zone's wildcard *.nikshith.cv/* route
+  // (which points at the portfolio Worker).
+  routes: [{ pattern: `${NAME}.${DOMAIN}`, custom_domain: true }, { pattern: `${NAME}.${DOMAIN}/*`, zone_name: DOMAIN }],
+  assets: { directory: './public', binding: 'ASSETS', not_found_handling: 'none', run_worker_first: ['/api/*'] },
+}, null, 2));
+console.log(`.cloudflare/ is ready for ${NAME}.${DOMAIN}`);

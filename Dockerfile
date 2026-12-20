@@ -23,6 +23,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Copy application source code
 COPY . .
 
-# The FastAPI server also serves the prebuilt React client from client/dist
+# The FastAPI research API (the public results website is deployed separately from client/)
 EXPOSE 8000
 CMD ["uvicorn", "src.api.server:app", "--host", "0.0.0.0", "--port", "8000"]

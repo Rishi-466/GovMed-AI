@@ -21,3 +21,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+dist
+.cloudflare
+test-results
+playwright-report

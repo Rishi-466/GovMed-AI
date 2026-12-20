@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        run: pipx install uv
+      - run: uv sync --frozen --extra dev
+      - name: Tests (including results/metrics.json = re-score of the stored runs)
+        run: uv run pytest -q
+      - name: Re-score the MedQA runs, no model calls
+        run: python3 scripts/rescore_medqa.py && git diff --exit-code results/metrics.json
+      - name: Ledger colour checks
+        run: python3 scripts/ledger_contrast.py
+      - name: Dependency audit
+        run: |
+          uv export --frozen --no-hashes --extra dev --no-emit-project -o req.txt
+          uvx pip-audit -r req.txt --no-deps --disable-pip --progress-spinner off
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - run: npm run lint
+      - name: Unit tests (routes = Worker = sitemap, numbers = results files, contrast)
+        run: npm test
+      - run: npm run build
+      - name: Worker bundle prepares
+        run: node cloudflare/prepare.mjs
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: End-to-end (desktop and Pixel 7, no retries)
+        run: npx playwright test
