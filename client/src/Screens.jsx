@@ -68,7 +68,7 @@ export function Overview() {
 
       <h2>What the numbers say</h2>
       <ul className="prose">
-        <li>The pipeline beats the trivial majority-class baseline by <N>{pct(majorityGap)}</N> points (<N>{pct(baseline.accuracy)}</N> vs <N>{pct(metrics.baselines.majority_class.accuracy)}</N>).</li>
+        <li>The pipeline beats the trivial majority-class baseline by <N>{num(majorityGap * 100, 1)}</N> percentage points (<N>{pct(baseline.accuracy)}</N> vs <N>{pct(metrics.baselines.majority_class.accuracy)}</N>).</li>
         <li>
           Feeding all checks back as a revision <strong>lowered</strong> accuracy from <N>{pct(closedEffect.accuracy_open)}</N> to <N>{pct(closedEffect.accuracy_closed)}</N>:
           revisions fixed <N>{closedEffect.within_run_fixed}</N> answers and broke <N>{closedEffect.within_run_broken}</N> (exact McNemar p = <N>{pval(closedTest.mcnemar_exact_p)}</N>;

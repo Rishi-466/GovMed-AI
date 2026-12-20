@@ -37,7 +37,7 @@ body {
   margin: 0; background: var(--page); color: var(--ink);
   font: 16px/1.6 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
 }
-.num, td.n, th.n { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.num, td.n { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 a { color: var(--accent); text-underline-offset: 2px; }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
