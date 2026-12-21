@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-label="GovBench-Clinical: do safety checks make medical AI more accurate? 300 MedQA questions; no checks 43.0%, all checks 37.3%, always-A 28.0%, random 25.0%">
+  <rect width="1200" height="260" fill="#111317"/>
+  <rect x="0" y="0" width="8" height="260" fill="#D46EA3"/>
+  <text x="56" y="92" fill="#ECEDEF" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif" font-size="52" font-weight="700">GovBench-Clinical</text>
+  <text x="56" y="138" fill="#B9BCC3" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif" font-size="24">Do safety checks make medical AI more accurate? A measurement audit on 300 MedQA questions.</text>
+  <g font-family="IBM Plex Mono, Menlo, monospace" font-size="22">
+    <text x="56" y="206" fill="#ECEDEF">no checks 43.0%</text>
+    <text x="330" y="206" fill="#D46EA3">all checks 37.3%</text>
+    <text x="620" y="206" fill="#B9BCC3">always "A" 28.0%</text>
+    <text x="900" y="206" fill="#B9BCC3">random 25.0%</text>
+  </g>
+</svg>
