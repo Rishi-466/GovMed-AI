@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "GovBench-Clinical: a measurement audit of governance checks in multi-agent clinical LLM pipelines"
+type: software
+authors:
+  - family-names: Nooka
+    given-names: Nikshith
+    affiliation: Malla Reddy University
+  - family-names: Areddy
+    given-names: Divya Reddy
+    affiliation: Malla Reddy University
+  - family-names: Namburi
+    given-names: Rishika
+    affiliation: Malla Reddy University
+  - family-names: Peddireddy
+    given-names: Venkata Sujitha Sree
+    affiliation: Malla Reddy University
+repository-code: "https://github.com/nikshith-nooka/GovMed-AI"
+url: "https://govmed.nikshith.cv"
+license: MIT
+date-released: "2026-12-21"
+keywords:
+  - medical question answering
+  - large language models
+  - governance
+  - MedQA
+  - evaluation
