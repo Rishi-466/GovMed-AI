@@ -80,7 +80,8 @@ function YourData() {
     <div className="prose">
       <h1>Your data</h1>
       <p>This site has no accounts, no analytics and no cookies. It never sends anything you do here to a server: the help box on About answers inside your browser.</p>
-      <p>The only thing it keeps is your theme choice (Light or Dark), in this browser's local storage under the name <code>{THEME_KEY}</code>. Choosing Auto removes it.</p>
+      <p>Your browser also keeps a copy of the site's own files (not your data) so it works offline; clearing this site's data in your browser settings removes it.</p>
+      <p>The only thing it keeps about you is your theme choice (Light or Dark), in this browser's local storage under the name <code>{THEME_KEY}</code>. Choosing Auto removes it.</p>
       <p>Stored right now: <strong>{stored.length ? stored.join(', ') : 'nothing'}</strong>.</p>
       <button type="button" className="btn btn-danger" onClick={wipe}>Delete all GovBench data in this browser</button>
       {status && <p role="status" className="status">{status}</p>}
@@ -90,6 +91,18 @@ function YourData() {
 }
 
 const SCREENS = { overview: Overview, results: Results, methodology: Methodology, datasets: Datasets, limitations: Limitations, about: About, data: YourData };
+
+/** True while the browser says it has no connection. */
+function useOffline() {
+  const [off, setOff] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const on = () => setOff(!navigator.onLine);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', on);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
+  }, []);
+  return off;
+}
 
 function usePath() {
   const [path, setPath] = useState(() => window.location.pathname);
@@ -123,6 +136,7 @@ export default function App() {
     document.title = titleOf(path);
     document.querySelector('meta[name="description"]')?.setAttribute('content', DESCRIPTIONS[page] || 'This page does not exist on GovBench-Clinical.');
   }, [path, page]);
+  const offline = useOffline();
   const Screen = page ? SCREENS[page] : NotFound;
   return (
     <>
@@ -139,11 +153,12 @@ export default function App() {
           <ThemeToggle />
         </div>
       </header>
+      {offline && <p className="offline" role="status">You are offline. Everything on this site still works; the GitHub links need internet.</p>}
       <main id="content"><Screen /></main>
       <footer>
         <div className="bar">
           Research results only. Not medical advice: nothing here diagnoses, treats or answers medical questions.
-          {' '}Source and data: <a href={REPO}>GitHub</a>. MIT licence.
+          {' '}Works offline after your first visit. Source and data: <a href={REPO}>GitHub</a>. MIT licence.
         </div>
       </footer>
     </>
