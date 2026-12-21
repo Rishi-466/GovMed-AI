@@ -25,7 +25,7 @@ const NoAdvice = () => (
 
 export function AccuracyTable() {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
       <table>
         <caption>Accuracy on <N>{metrics.dataset.n}</N> MedQA-USMLE test questions (4 options, exact option scoring)</caption>
         <thead><tr><th>Configuration</th><th>Kind</th><th className="n">Correct</th><th className="n">Accuracy</th><th className="n">95% interval (Wilson)</th></tr></thead>
@@ -88,7 +88,7 @@ export function Overview() {
 
 export function SourceLabels() {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
       <table>
         <thead><tr><th>Part</th><th>Source label</th><th>Notes</th></tr></thead>
         <tbody>
@@ -120,7 +120,7 @@ export function Results() {
       <SourceNote files={['results/metrics.json']} />
 
       <h2>2. Each configuration against no checks (V1)</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Comparison</th><th className="n">Difference</th><th className="n">95% interval</th><th className="n">Only V1 right</th><th className="n">Only variant right</th><th className="n">McNemar p</th><th className="n">Holm p</th></tr></thead>
           <tbody>
@@ -142,7 +142,7 @@ export function Results() {
       <SourceNote files={['results/rigor_report_medqa_paired.json']} />
 
       <h2>3. What the closed-loop revisions did</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Configuration</th><th className="n">Runs revised</th><th className="n">Fixed</th><th className="n">Broke</th><th className="n">Sign test p</th></tr></thead>
           <tbody>
@@ -156,7 +156,7 @@ export function Results() {
       <SourceNote files={['results/rigor_report_medqa_paired.json']} />
 
       <h2>4. Do the checks' alerts point at wrong answers?</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Signal</th><th>Configuration</th><th className="n">Fires on</th><th className="n">Sensitivity</th><th className="n">False-positive rate</th><th className="n">AUROC</th></tr></thead>
           <tbody>
@@ -172,7 +172,7 @@ export function Results() {
 
       <h2>5. Is the model's stated confidence reliable?</h2>
       <p>Expected calibration error <N>{num(r.calibration.ece)}</N>, Brier score <N>{num(r.calibration.brier)}</N>, on <N>{r.calibration.n}</N> runs that stated a probability.</p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Stated probability</th><th className="n">Runs</th><th className="n">Mean stated</th><th className="n">Actually right</th></tr></thead>
           <tbody>
@@ -185,7 +185,7 @@ export function Results() {
       <SourceNote files={['results/rigor_report_medqa_paired.json']} />
 
       <h2>6. What the checks cost</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Configuration</th><th className="n">Model calls</th><th className="n">Tokens</th><th className="n">Latency median (s)</th><th className="n">Latency p95 (s)</th></tr></thead>
           <tbody>
@@ -216,7 +216,7 @@ export function Methodology() {
       <p className="lede">Full protocol: <Src path="docs/EXPERIMENT_PROTOCOL.md" />. Metric definitions: <Src path="docs/METRIC_DEFINITIONS.md" />.</p>
       <h2>Configurations</h2>
       <p>Every configuration runs a research agent (structures the question) and a diagnosis agent (answers it). Then:</p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Id</th><th>Checks</th></tr></thead>
           <tbody>{metrics.variants.map((v) => <tr key={v.variant_id}><td className="num">{v.variant_id}</td><td>{v.checks}</td></tr>)}</tbody>
@@ -250,7 +250,7 @@ export function Datasets() {
   return (
     <div className="prose">
       <h1>Datasets and licences</h1>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
         <table>
           <thead><tr><th>Dataset</th><th>Used for</th><th>Licence</th><th>Shown here</th></tr></thead>
           <tbody>

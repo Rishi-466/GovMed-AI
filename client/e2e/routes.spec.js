@@ -33,14 +33,32 @@ for (const path of ['/admin', '/login', '/no-such-page', '/workspace']) {
   });
 }
 
-test('menu links change the address, back works', async ({ page, isMobile }) => {
+const openMenu = async (page) => { const b = page.getByRole('button', { name: 'Open menu' }); if (await b.isVisible()) await b.click(); };
+
+test('menu links change the address, back and forward work', async ({ page }) => {
   await page.goto('/');
-  if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+  await openMenu(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Datasets' }).click();
   await expect(page).toHaveURL(/\/datasets$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Datasets and licences' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: /Do safety checks/ })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'Datasets and licences' })).toBeVisible();
+});
+
+test('no screen scrolls sideways', async ({ page }) => {
+  for (const [path] of screens) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(1);
+  }
+});
+
+test('the negative results stay visible', async ({ page }) => {
+  await page.goto('/');
+  const t = page.locator('table').first();
+  for (const v of ['25.0%', '28.0%', '43.0%', '37.3%']) await expect(t).toContainText(v);
+  await expect(page.locator('main')).toContainText('not significant');
 });
 
 test('no sign-in, no question box anywhere', async ({ page }) => {

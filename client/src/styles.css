@@ -75,6 +75,7 @@ main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 .stat .big { font-size: 1.8rem; font-weight: 500; display: block; }
 .prose { max-width: 48rem; }
 
+main a, code { overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin: .75rem 0 .5rem; }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 caption { text-align: left; padding: .75rem 1rem 0; font-weight: 600; }
