@@ -22,7 +22,7 @@ jobs:
         run: pipx install uv
       - run: uv sync --frozen --extra dev
       - name: Tests (including results/metrics.json = re-score of the stored runs)
-        run: uv run pytest -q
+        run: uv run pytest -q --junitxml=junit-python.xml
       - name: Re-score the MedQA runs, no model calls
         run: python3 scripts/rescore_medqa.py && git diff --exit-code results/metrics.json
       - name: Ledger colour checks
@@ -31,6 +31,11 @@ jobs:
         run: |
           uv export --frozen --no-hashes --extra dev --no-emit-project -o req.txt
           uvx pip-audit -r req.txt --no-deps --disable-pip --progress-spinner off
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: python-junit
+          path: junit-python.xml
 
   site:
     runs-on: ubuntu-latest
@@ -49,8 +54,15 @@ jobs:
       - name: Dependency audit
         run: npm audit --audit-level=high
       - run: npm run lint
-      - name: Unit tests (routes = Worker = sitemap, numbers = results files, contrast)
+      - name: Unit tests with coverage (routes = Worker = sitemap, numbers = results files, contrast, help box)
         run: npm test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-junit-coverage
+          path: |
+            client/test-results/junit-unit.xml
+            client/coverage/coverage-summary.json
       - run: npm run build
       - name: Worker bundle prepares
         run: node cloudflare/prepare.mjs
@@ -69,7 +81,38 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
-      - name: End-to-end (desktop and Pixel 7, no retries)
+      - name: End-to-end, axe and visual on 9 device profiles + desktop WebKit (no retries)
         run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-junit
+          path: |
+            client/test-results/junit-e2e.xml
+            client/test-results/**/trace.zip
+
+  e2e-firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox
+      - run: npm run build
+      - name: End-to-end on Firefox (no retries)
+        run: FIREFOX=1 npx playwright test --project=firefox
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-firefox-junit
+          path: client/test-results/junit-e2e.xml

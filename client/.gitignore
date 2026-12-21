@@ -25,3 +25,4 @@ dist
 .cloudflare
 test-results
 playwright-report
+coverage

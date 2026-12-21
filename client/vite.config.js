@@ -5,5 +5,9 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   server: { fs: { allow: ['..'] } },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{js,jsx}'] },
+  test: {
+    environment: 'jsdom', include: ['src/**/*.test.{js,jsx}'],
+    reporters: ['default', 'junit'], outputFile: { junit: 'test-results/junit-unit.xml' },
+    coverage: { provider: 'v8', include: ['src/**/*.{js,jsx}'], exclude: ['src/__tests__/**', 'src/main.jsx'], reporter: ['text', 'json-summary'] },
+  },
 });
