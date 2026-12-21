@@ -79,7 +79,7 @@ function YourData() {
   return (
     <div className="prose">
       <h1>Your data</h1>
-      <p>This site has no accounts, no forms, no analytics and no cookies. It never sends anything you do here to a server.</p>
+      <p>This site has no accounts, no analytics and no cookies. It never sends anything you do here to a server: the help box on About answers inside your browser.</p>
       <p>The only thing it keeps is your theme choice (Light or Dark), in this browser's local storage under the name <code>{THEME_KEY}</code>. Choosing Auto removes it.</p>
       <p>Stored right now: <strong>{stored.length ? stored.join(', ') : 'nothing'}</strong>.</p>
       <button type="button" className="btn btn-danger" onClick={wipe}>Delete all GovBench data in this browser</button>

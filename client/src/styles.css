@@ -107,3 +107,11 @@ footer .bar { padding: 1.25rem; display: block; }
   .theme { order: 3; }
   th, td { padding: .5rem .6rem; }
 }
+
+/* Help box on /about */
+.help { margin: 1.5rem 0; }
+.help h2 { margin-top: 0; }
+.help-form label { display: block; font-weight: 600; margin-bottom: .35rem; }
+.help-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.help-row input { flex: 1 1 14rem; min-width: 0; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--ink-2); border-radius: 6px; padding: .5rem .65rem; }
+.answer { max-width: 40rem; }

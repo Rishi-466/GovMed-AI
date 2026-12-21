@@ -1,6 +1,8 @@
 // The site's screens. No number is typed in here: every one is read from results/*.json through src/data.js
 // (src/__tests__/numbers.test.jsx fails if a decimal or a percentage appears in this file's text).
-import { Link } from './App.jsx';
+import { useState } from 'react';
+import { ErrorText, Link } from './App.jsx';
+import { ask, REPORT_URL } from './help.js';
 import {
   accuracyRows, alwaysAlert, aurocRange, baseline, bestSingle, closedAll, closedEffect, closedTest, CHECKS, fileUrl, int,
   majorityGap, metrics, num, pct, pval, report, REPO,
@@ -299,7 +301,8 @@ export function About() {
       <h1>About this site</h1>
       <p>This is a read-only viewer for the GovBench-Clinical research results. It was built so that every number can be traced to a file in the <a href={REPO}>repository</a>.</p>
       <h2>Not medical advice</h2>
-      <p>The pipeline was tested on exam questions. It is research software, not a medical device. This site does not run any model and does not take questions.</p>
+      <p>The pipeline was tested on exam questions. It is research software, not a medical device. This site does not run any model and does not answer medical questions.</p>
+      <HelpBox />
       <h2>Where the numbers come from</h2>
       <ul>
         <li><Src path="results/metrics.json" />: accuracy and baselines, re-scored from the stored runs by <Src path="scripts/rescore_medqa.py" />.</li>
@@ -313,5 +316,34 @@ export function About() {
       <h2>Authors</h2>
       <p>Areddy Divya Reddy, Namburi Rishika, Nooka Nikshith (maintainer) and Peddireddy Venkata Sujitha Sree, Department of Artificial Intelligence and Machine Learning, Malla Reddy University, Hyderabad.</p>
     </div>
+  );
+}
+
+/** Questions about this site only: keyword search over written answers (src/help.js), in the browser, offline. */
+function HelpBox() {
+  const [q, setQ] = useState('');
+  const [reply, setReply] = useState(null);
+  const submit = (e) => {
+    e.preventDefault();
+    setReply(q.trim() ? { q: q.trim(), hit: ask(q) } : { empty: true });
+  };
+  return (
+    <section aria-labelledby="help-h" className="card help">
+      <h2 id="help-h">Questions about this site</h2>
+      <p className="muted">Answers come from this site's own help text. They are about the site and the study only, never medical advice. Nothing you type leaves your browser.</p>
+      <form onSubmit={submit} className="help-form">
+        <label htmlFor="help-q">Your question about this site</label>
+        <div className="help-row">
+          <input id="help-q" type="text" value={q} maxLength={300} autoComplete="off" onChange={(e) => setQ(e.target.value)} placeholder="e.g. Which model was used?" />
+          <button type="submit" className="btn btn-primary">Ask</button>
+        </div>
+      </form>
+      <div aria-live="polite">
+        {reply?.empty && <ErrorText title="No question">Type a question about this site first.</ErrorText>}
+        {reply?.hit && <p className="answer"><strong>Answer:</strong> {reply.hit.a}</p>}
+        {reply && !reply.empty && !reply.hit && <ErrorText title="No answer">This box only knows about this site and the study, and found nothing for that question. It cannot answer medical questions.</ErrorText>}
+      </div>
+      <p><a href={REPORT_URL}>Report a problem</a> (opens a GitHub issue)</p>
+    </section>
   );
 }

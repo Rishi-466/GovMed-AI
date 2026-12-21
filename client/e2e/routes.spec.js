@@ -61,10 +61,10 @@ test('the negative results stay visible', async ({ page }) => {
   await expect(page.locator('main')).toContainText('not significant');
 });
 
-test('no sign-in, no question box anywhere', async ({ page }) => {
+test('no sign-in; the only input is the help box on /about', async ({ page }) => {
   for (const [path] of screens) {
     await page.goto(path);
-    await expect(page.locator('input, textarea, form')).toHaveCount(0);
+    await expect(page.locator('input, textarea')).toHaveCount(path === '/about' ? 1 : 0);
     await expect(page.getByText(/log ?in|sign ?in|password/i)).toHaveCount(0);
   }
 });
