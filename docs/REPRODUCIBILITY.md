@@ -1,7 +1,7 @@
 # Reproducibility
 
 ## Environment
-- Python 3.11+, [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock`.
+- Python 3.11+, [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock`; `.python-version` pins the interpreter to 3.11 (the Docker image's), so `uv sync` no longer picks the newest Python on the machine.
 - Node.js 20.19+ for the client.
 - A live provider key in `.env` (`NVIDIA_API_KEY(S)`, `GROQ_API_KEY(S)`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY`) is needed for
   new runs only. Re-analysis of stored runs needs no key and makes no network call.
