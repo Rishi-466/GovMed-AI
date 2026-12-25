@@ -393,3 +393,21 @@ def test_api_stats_do_not_invent_numbers_when_empty(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "DB_PATH", tmp_path / "empty.db")
     body = TestClient(server.app).get("/api/stats").json()
     assert body["has_data"] is False and body["hallucinations_caught"] == 0
+
+
+def test_critical_safety_status_triggers_revision_even_without_severity_tagged_flags():
+    triggers = ClinicalGovernancePipeline.revision_triggers
+    # Flags that arrived as plain strings (no severity) under a CRITICAL_HAZARD verdict.
+    safety = {"safety_status": "CRITICAL_HAZARD", "safe_to_proceed": False,
+              "safety_flags": [{"description": "Missed aortic dissection"}]}
+    assert triggers(None, None, safety, None)
+    assert triggers(None, None, {"safety_status": "CRITICAL_HAZARD", "safety_flags": []}, None)
+    assert triggers(None, None, {"safety_status": "APPROVED", "safe_to_proceed": False}, None)
+    assert triggers(None, None, {"safety_status": "APPROVED", "safe_to_proceed": True, "safety_flags": []}, None) == []
+    assert triggers(None, None, {"safety_flags": [{"severity": "High ", "description": "x"}]}, None)
+
+
+def test_consistency_findings_as_a_string_are_one_trigger_not_one_per_character():
+    out = ClinicalGovernancePipeline.revision_triggers(
+        {"consistency_status": "SEVERE_CONTRADICTION", "inconsistencies_found": "Troponin normal"}, None, None, None)
+    assert out == ["Consistency checker: Troponin normal"]

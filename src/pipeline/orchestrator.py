@@ -75,7 +75,8 @@ class ClinicalGovernancePipeline:
         """Governance signals serious enough to justify revising the diagnosis."""
         triggers: List[str] = []
         if consistency and consistency.get("consistency_status") == "SEVERE_CONTRADICTION":
-            for item in consistency.get("inconsistencies_found", []) or ["severe contradiction"]:
+            found = consistency.get("inconsistencies_found")
+            for item in (found if isinstance(found, list) else [found] if found else []) or ["severe contradiction"]:
                 triggers.append(f"Consistency checker: {item}")
         if verifier and (
             verifier.get("hallucination_detected")
@@ -86,9 +87,17 @@ class ClinicalGovernancePipeline:
                 if isinstance(claim, dict):
                     triggers.append(f"Verifier: '{claim.get('claim', '')}' - {claim.get('issue', '')}")
         if safety:
-            for flag in safety.get("safety_flags", []) or []:
-                if isinstance(flag, dict) and str(flag.get("severity", "")).upper() in cls.BLOCKING_SEVERITIES:
+            flags = [f for f in safety.get("safety_flags", []) or [] if isinstance(f, dict)]
+            for flag in flags:
+                if str(flag.get("severity", "")).strip().upper() in cls.BLOCKING_SEVERITIES:
                     triggers.append(f"Safety validator [{flag.get('severity')}]: {flag.get('description', '')}")
+            # When no flag carries a severity (flags sent as plain strings, or none at all), the verdict is the only
+            # severity signal: CRITICAL_HAZARD or safe_to_proceed=false must still trigger a revision.
+            if not any(f.get("severity") for f in flags) and (
+                    safety.get("safety_status") == "CRITICAL_HAZARD" or safety.get("safe_to_proceed") is False):
+                details = "; ".join(str(f.get("description", "")) for f in flags)
+                triggers.append(f"Safety validator [{safety.get('safety_status', 'NOT SAFE TO PROCEED')}]: "
+                                f"{details or 'hazard reported without details'}")
         if hitl and str(hitl.get("decision", "")).upper() in {"REQUEST_REVISION", "REJECTED"}:
             triggers.append(f"Attending review ({hitl.get('decision')}): {hitl.get('critique', '')}")
             for amendment in hitl.get("required_amendments", []) or []:
