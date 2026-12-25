@@ -182,6 +182,20 @@ def test_rules_fire_when_allergy_and_drug_share_a_sentence(text, rule_id):
     assert any(a["rule_id"] == rule_id for a in alerts), alerts
 
 
+@pytest.mark.parametrize("text, rule_id", [
+    # A negation cue for one drug or finding must not hide the next one in the same clause.
+    ("CKD stage 4. Stop lisinopril and start ibuprofen 400 mg TID.", "nsaid_renal"),
+    ("On warfarin. Hold paracetamol and give naproxen.", "nsaid_anticoagulant"),
+    ("No fever and on warfarin, taking ibuprofen.", "nsaid_anticoagulant"),
+    ("Discontinued amlodipine then started losartan. K 6.1 mmol/L.", "acei_arb_hyperkalemia"),
+    # eGFR 0 is a value, not a missing one.
+    ("Anuric, eGFR 0 on dialysis, on metformin.", "metformin_renal"),
+])
+def test_negation_and_zero_egfr_do_not_hide_hazards(text, rule_id):
+    alerts = evaluate_rules({"question": text})["alerts"]
+    assert any(a["rule_id"] == rule_id for a in alerts), alerts
+
+
 def test_rules_read_drugs_proposed_by_the_ai_plan():
     diagnosis = {"primary_diagnosis": "Gout", "recommended_next_steps": ["Start naproxen 500 mg BID"]}
     alerts = evaluate_rules({"question": "Gout flare. eGFR 28."}, diagnosis)["alerts"]

@@ -41,7 +41,8 @@ NITRATES = ("nitroglycerin", "nitroglycerine", "glyceryl trinitrate", "gtn", "is
 TRIPTANS = ("sumatriptan", "rizatriptan", "zolmitriptan", "eletriptan", "naratriptan", "almotriptan",
             "frovatriptan", "triptan")
 
-# A cue negates a term only within the same clause (text after the last comma / "but").
+# A cue negates a term only within the same clause (text after the last comma, "but", "and", "then" or "plus"):
+# "stop lisinopril and start ibuprofen" must still see ibuprofen.
 NEGATION_RE = re.compile(r"\b(no|not|denies|denied|without|negative for|avoid|avoiding|hold|held|stop|stopped|"
                          r"discontinue|discontinued|contraindicated|instead of|rather than|never|free of|ruled out)\b", re.I)
 ALLERGY_CUE = re.compile(r"allerg|anaphyla|hypersensitivity|intoleran", re.I)
@@ -59,7 +60,7 @@ def _segments(text: str) -> List[str]:
 
 
 def _negated(segment: str, start: int) -> bool:
-    window = re.split(r",|\bbut\b|\bhowever\b", segment[max(0, start - 45):start], flags=re.I)[-1]
+    window = re.split(r",|\bbut\b|\bhowever\b|\band\b|\bthen\b|\bplus\b", segment[max(0, start - 45):start], flags=re.I)[-1]
     return bool(NEGATION_RE.search(window))
 
 
@@ -137,7 +138,9 @@ def _flatten(value: Any) -> str:
 
 
 def _egfr(text: str) -> Optional[float]:
-    value = _number_after(r"\be?gfr\b", text) or _number_after(r"\bcr?cl\b|creatinine clearance", text)
+    value = _number_after(r"\be?gfr\b", text)
+    if value is None:  # not `or`: an eGFR of 0 is a value, not a missing one
+        value = _number_after(r"\bcr?cl\b|creatinine clearance", text)
     if value is not None:
         return value
     stage = re.search(r"\b(?:ckd|chronic kidney disease)[^0-9\n]{0,12}(?:stage\s*)?([1-5])\s*([ab])?", text, re.I)

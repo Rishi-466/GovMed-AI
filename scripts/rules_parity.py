@@ -33,6 +33,9 @@ MEDICINES = sorted({*rules.NSAIDS, *rules.ANTICOAGULANTS, *rules.ACE_ARB, *rules
                     "metformin", "methotrexate", "paracetamol", "amlodipine", "colchicine"})
 
 HAND = [
+    {"question": "CKD stage 4. Stop lisinopril and start ibuprofen 400 mg TID."},
+    {"question": "No fever and on warfarin, taking ibuprofen."},
+    {"question": "Anuric, eGFR 0 on dialysis, on metformin."},
     {"question": "Allergies: penicillin (anaphylaxis). Plan: start amoxicillin 500 mg TID."},
     {"question": "On sildenafil. Chest pain; give sublingual nitroglycerin."},
     {"question": "Type 2 diabetes on metformin 1 g BID. eGFR 24."},

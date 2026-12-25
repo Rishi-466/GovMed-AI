@@ -44,7 +44,7 @@ const termRe = (terms) => new RegExp(`(?<![a-z])(${[...new Set(terms.map(esc))].
 const segments = (text) => (text || '').split(/[\n;]|(?<=[.!?])\s+/).filter((s) => s.trim());
 
 function negated(segment, start) {
-  const parts = segment.slice(Math.max(0, start - 45), start).split(/,|\bbut\b|\bhowever\b/i);
+  const parts = segment.slice(Math.max(0, start - 45), start).split(/,|\bbut\b|\bhowever\b|\band\b|\bthen\b|\bplus\b/i);
   return NEGATION_RE.test(parts[parts.length - 1]);
 }
 
@@ -107,7 +107,7 @@ function flatten(value) {
 }
 
 function egfr(text) {
-  const value = numberAfter('\\be?gfr\\b', text) || numberAfter('\\bcr?cl\\b|creatinine clearance', text);
+  const value = numberAfter('\\be?gfr\\b', text) ?? numberAfter('\\bcr?cl\\b|creatinine clearance', text);
   if (value != null) return value;
   const stage = /\b(?:ckd|chronic kidney disease)[^0-9\n]{0,12}(?:stage\s*)?([1-5])\s*([ab])?/i.exec(text);
   if (stage) return !stage[2] ? { 1: 90, 2: 89, 3: 59, 4: 29, 5: 14 }[stage[1]] : { a: 59, b: 44 }[stage[2].toLowerCase()];
