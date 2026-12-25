@@ -13,7 +13,8 @@ from typing import Dict, Iterable, List
 
 PHI_PATTERNS: Dict[str, List[re.Pattern]] = {
     "name_with_title": [
-        re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.?\s+[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?\b"),
+        # Surnames like O'Brien, McDonald, SMITH; upper-case titles too (not "MS", which is multiple sclerosis).
+        re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|MR|MRS|DR|PROF)\.?\s+[A-Z](?:'[A-Z])?[A-Za-z]+(?:-[A-Z][A-Za-z]+)?\b"),
         re.compile(r"\b(?:patient(?:'s)? name|name|pt name)\s*[:=]\s*[A-Z][a-z]+", re.I),
     ],
     "medical_record_number": [

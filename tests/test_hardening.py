@@ -216,6 +216,9 @@ def test_rule_alerts_merge_into_decision_support_for_every_variant():
 # ---------------------------------------------------------------- D4 PHI
 @pytest.mark.parametrize("text,kind", [
     ("Mr. Sharma presented with chest pain.", "name_with_title"),
+    ("Mrs. O'Brien presented with chest pain.", "name_with_title"),
+    ("Seen by Mr. McDonald.", "name_with_title"),
+    ("DR. SMITH reviewed the ECG.", "name_with_title"),
     ("MRN: 00482913", "medical_record_number"),
     ("SSN 123-45-6789", "ssn"),
     ("Call 555-123-4567", "phone"),
