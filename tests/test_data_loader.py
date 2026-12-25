@@ -1,5 +1,7 @@
 """Unit tests for clinical dataset loading and safe fallbacks."""
 
+import pytest
+
 from src.data.loader import ClinicalDatasetLoader
 
 
@@ -13,6 +15,7 @@ def test_curated_sample_loading():
     assert "specialty" in first
 
 
+@pytest.mark.slow  # streams from the Hugging Face Hub when online
 def test_pubmedqa_loader():
     loader = ClinicalDatasetLoader()
     cases = loader.load_pubmedqa(limit=2)
@@ -22,6 +25,7 @@ def test_pubmedqa_loader():
         assert "gold_diagnosis" in cases[0]
 
 
+@pytest.mark.slow  # streams from the Hugging Face Hub when online
 def test_meddialog_loader():
     loader = ClinicalDatasetLoader()
     cases = loader.load_meddialog(limit=2)
