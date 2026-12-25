@@ -12,9 +12,9 @@ describe('routes', () => {
   });
   it('the sitemap lists exactly the same pages', () => {
     const xml = readFileSync('public/sitemap.xml', 'utf8');
-    const locs = [...xml.matchAll(/<loc>https:\/\/govmed\.nikshith\.cv(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
+    const locs = [...xml.matchAll(/<loc>https:\/\/govmed\.rishikas\.cv(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
     expect(locs.sort()).toEqual(paths);
-    expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://govmed.nikshith.cv/sitemap.xml');
+    expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://govmed.rishikas.cv/sitemap.xml');
   });
   it('every screen has a title, a description and a menu entry', () => {
     for (const page of Object.keys(PATHS)) {
