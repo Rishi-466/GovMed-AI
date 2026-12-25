@@ -75,7 +75,9 @@ class HITLSimulatorAgent(BaseClinicalAgent):
 
         # SIMULATED, not measured: review minutes are drawn from an assumed distribution
         # (src/config/governance_economics.py). No human reviewer took part.
-        sampled_minutes = random.gauss(
+        # Seeded by the case text, not the shared global RNG: benchmark cases run on worker threads, so a global
+        # draw depended on thread order and --resume, and a seeded run could not be reproduced.
+        sampled_minutes = random.Random(case_text).gauss(
             PHYSICIAN_REVIEW_MINUTES_MEAN,
             PHYSICIAN_REVIEW_MINUTES_STD,
         )

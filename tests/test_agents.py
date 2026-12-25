@@ -81,3 +81,20 @@ def test_consistency_checker_agent(mock_client):
     dx_out = {"primary_diagnosis": "Acute Coronary Syndrome"}
     res, step_log = agent.execute(findings, dx_out)
     assert "consistency_status" in res
+
+
+def test_hitl_review_minutes_are_reproducible_per_case(mock_client, sample_case):
+    """Benchmark case workers run in threads, so a draw from the shared global RNG depended on thread order."""
+    import random
+    agent = HITLSimulatorAgent(mock_client)
+    dx_out = {"primary_diagnosis": "Acute Coronary Syndrome"}
+    random.seed(1)
+    first = agent.execute(sample_case, dx_out)[0]["simulated_physician_minutes"]
+    random.seed(2)
+    random.random()
+    second = agent.execute(sample_case, dx_out)[0]["simulated_physician_minutes"]
+    assert first == second
+    other = dict(sample_case, question=sample_case.get("question", "") + " Different case.")
+    draws = {agent.execute(dict(other, question=f"{other['question']} {i}"), dx_out)[0]["simulated_physician_minutes"]
+             for i in range(5)}
+    assert len(draws) > 1  # still a distribution across cases, not a constant
